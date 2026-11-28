@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/artemii14/ElysiumLauncher/releases/tag/v1.1"><strong>Скачать 1.1</strong></a> ·
+  <a href="https://github.com/artemii14/ElysiumLauncher/releases/tag/v1.2"><strong>Скачать 1.2</strong></a> ·
   <a href="#возможности">Возможности</a> ·
   <a href="#документация">Документация</a> ·
   <a href="https://github.com/artemii14/ElysiumLauncher/issues/new/choose">Сообщить об ошибке</a>
@@ -28,22 +28,22 @@
 
 ## Скачать
 
-### Elysium Launcher 1.1
+### Elysium Launcher 1.2
 
 | Платформа | Скачать | Как запустить |
 |---|---|---|
-| **Windows · установщик 1.0 (старый)** | **[EXE](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.0/ElysiumLauncher-Windows.exe)** | Не содержит изменений 1.1; для новой версии используйте portable ниже |
-| **Windows x64 · portable** | **[ZIP](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.1/ElysiumLauncher-1.1-Windows-x64-portable.zip)** | Распакуйте **весь архив**, запустите `elysiumlauncher.exe` |
-| **Linux x64** | **[AppImage](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.1/ElysiumLauncher-1.1-Linux-x86_64.AppImage)** | Разрешите исполнение и запустите файл |
+| **Windows · установщик 1.0 (старый)** | **[EXE](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.0/ElysiumLauncher-Windows.exe)** | Не содержит изменений 1.2; для новой версии используйте portable ниже |
+| **Windows x64 · portable** | **[ZIP](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.2/ElysiumLauncher-1.2-Windows-x64-portable.zip)** | Распакуйте **весь архив**, запустите `elysiumlauncher.exe` |
+| **Linux x64** | **[AppImage](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.2/ElysiumLauncher-1.2-Linux-x86_64.AppImage)** | Разрешите исполнение и запустите файл |
 
-[Описание релиза](https://github.com/artemii14/ElysiumLauncher/releases/tag/v1.1) ·
-[Контрольные суммы SHA-256](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.1/SHA256SUMS.txt)
+[Описание релиза](https://github.com/artemii14/ElysiumLauncher/releases/tag/v1.2) ·
+[Контрольные суммы SHA-256](https://github.com/artemii14/ElysiumLauncher/releases/download/v1.2/SHA256SUMS.txt)
 
 Linux: Ubuntu 24.04 / glibc 2.39 или совместимая система новее.
 
 ```sh
-chmod +x ElysiumLauncher-1.1-Linux-x86_64.AppImage
-./ElysiumLauncher-1.1-Linux-x86_64.AppImage
+chmod +x ElysiumLauncher-1.2-Linux-x86_64.AppImage
+./ElysiumLauncher-1.2-Linux-x86_64.AppImage
 ```
 
 > [!WARNING]
@@ -116,7 +116,7 @@ GitHub может потребовать вход. Артефакты Actions х
 - [Sodium: состав рецептов и ограничения](docs/SODIUM-PRESETS.md)
 - [ZeroTier: подключение и безопасность](docs/ZEROTIER.md)
 - [Windows: сборка и диагностика](docs/WINDOWS-GITHUB.md)
-- [Что нового в 1.1](docs/RELEASE-v1.1.md) · [Релиз 1.0](docs/RELEASE-v1.0.md)
+- [Что нового в 1.2](docs/RELEASE-v1.2.md) · [Релиз 1.1](docs/RELEASE-v1.1.md) · [Релиз 1.0](docs/RELEASE-v1.0.md)
 
 ### Продолжить разработку в новом чате
 

@@ -258,3 +258,12 @@ New-file26.3 marker5023 avoids legacy DataFixer conversion; existing marker kept
 Writes are read back and checked. tests/SharedGameOptions_test.cpp compares
 managed JSON types against fixture and preserves all unmanaged keys + backup.
 Native CI pending for this change; no in-game verification claimed.
+
+
+## Release v1.2 published
+
+https://github.com/artemii14/ElysiumLauncher/releases/tag/v1.2 is public latest
+stable, source33763c14586b7579a339d59dd25d6e1eb66d7c8f. Publication run46147182677
+succeeded using verified Linux44182904976 / Windows44182904979 artifacts.
+Assets: Windows portableZIP45869060bytes, LinuxAppImage54954488bytes, SHA256SUMS219bytes.
+No installer1.2; no automatic update of old copies. Notes docs/RELEASE-v1.2.md.
