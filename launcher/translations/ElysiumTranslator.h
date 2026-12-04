@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QStringList>
 #include <QTranslator>
+#include "CustomLanguage.h"
 
 // A small offline supplement to the downloaded upstream catalogs. Returning a
 // null QString preserves Qt's normal fallback for strings outside this catalog.
@@ -15,6 +16,8 @@ public:
     {
         const auto text = QString::fromUtf8(source);
         const auto lang = language.left(2);
+        const auto custom = CustomLanguage::translate(text);
+        if (!custom.isNull()) return custom;
         static const QHash<QString, QString> english = {
             {QStringLiteral("Изменить иконку сборки"), QStringLiteral("Change instance icon")},
             {QStringLiteral("БИБЛИОТЕКА"), QStringLiteral("LIBRARY")},
@@ -52,6 +55,11 @@ public:
             {QStringLiteral("Выбери Minecraft — сборка будет создана автоматически"), QStringLiteral("Choose Minecraft — an instance will be created automatically")}
         };
         static const QHash<QString, QString> russian = {
+            {QStringLiteral("Tiled workspace, muted lavender borders and compact controls. No compositor required."), QStringLiteral("Плиточная компоновка, мягкие лиловые рамки и компактные элементы управления. Композитор не требуется.")},
+            {QStringLiteral("Neon rain"), QStringLiteral("Неоновый дождь")},
+            {QStringLiteral("Orbits"), QStringLiteral("Орбиты")},
+            {QStringLiteral("Neon grid"), QStringLiteral("Неоновая сетка")},
+            {QStringLiteral("Hyprland-inspired dark panels, cyan borders and rounded controls. No compositor required."), QStringLiteral("В стиле Hyprland: тёмные панели, бирюзовые рамки и скругления. Композитор не требуется.")},
             {QStringLiteral("Layout locked. Enable Allow moving buttons in Settings → Appearance, then Apply."), QStringLiteral("Раскладка заблокирована. Включите «Разрешить перемещение» в Настройки → Внешний вид и нажмите «Применить».")},
             {QStringLiteral("Make room for a new world.\nCreate your first instance to install Minecraft or a modpack."), QStringLiteral("Здесь начнётся новый мир.\nСоздайте сборку Minecraft или установите модпак.")},
             {QStringLiteral("No matching instances.\nTry another name or clear the search."), QStringLiteral("Сборки не найдены.\nИзмените запрос или очистите поиск.")},

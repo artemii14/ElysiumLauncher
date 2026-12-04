@@ -49,6 +49,9 @@ private slots:
         auto target = new QPushButton(QStringLiteral("Play"));
         target->setAcceptDrops(true);
         second->addWidget(target);
+        // A saved library-first layout remains intact despite the new
+        // instance-first defaults. Dragging then persists the changed order.
+        settings.set("ElysiumHomePanelOrder", QStringLiteral("{\"modern\":[\"library\",\"instance\"]}"));
         order.restore();
         const auto token = first->parentWidget()->property("elysiumPanelDragToken").toString();
         // Locked by default; dropping onto a descendant must not move anything.
@@ -69,7 +72,7 @@ private slots:
         QCOMPARE(restoredLayout->itemAt(0)->widget(), restoredSecond->parentWidget());
         settings.set("ElysiumHomePanelOrder", QString());
         restored.restore();
-        QCOMPARE(restoredLayout->itemAt(0)->widget()->property("elysiumPanelId").toString(), QStringLiteral("library"));
+        QCOMPARE(restoredLayout->itemAt(0)->widget()->property("elysiumPanelId").toString(), QStringLiteral("instance"));
     }
     void emptyLibraryDoesNotHideBackground()
     {
@@ -90,6 +93,24 @@ private slots:
         root.render(&disabled);
         // A sample under the empty-label widget must show the scene beneath it.
         QVERIFY(enabled.pixel(100, 550) != disabled.pixel(100, 550));
+    }
+    void allAnimationPresetsRender()
+    {
+        QTemporaryDir directory;
+        INISettingsObject settings(directory.filePath("home.cfg"));
+        registerSettings(settings);
+        QPalette palette;
+        palette.setColor(QPalette::Window, QColor("#11131d"));
+        for (const auto& preset : QStringList{"aurora", "stars", "waves", "rain", "orbit", "grid", "fireflies", "ribbons"}) {
+            settings.set("ElysiumBackgroundStyle", preset);
+            QImage image(QSize(320, 240), QImage::Format_ARGB32_Premultiplied);
+            { QPainter painter(&image); MidnightSurface::paintBackground(painter, image.rect(), palette, nullptr, &settings); }
+            int colored = 0;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    if (image.pixel(x, y) != palette.color(QPalette::Window).rgba()) ++colored;
+            QVERIFY2(colored > 50, qPrintable(preset));
+        }
     }
     void backgroundCoversLeftAndRightAndCanBeDisabled()
     {

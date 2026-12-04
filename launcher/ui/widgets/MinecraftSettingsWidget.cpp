@@ -35,11 +35,20 @@
  *      limitations under the License.
  */
 
+#include "translations/LiveTranslation.h"
+#include "translations/LocalizedChoiceModel.h"
 #include "MinecraftSettingsWidget.h"
 #include "modplatform/ModIndex.h"
 #include "ui_MinecraftSettingsWidget.h"
 
 #include <QFileDialog>
+#include <QFormLayout>
+#include <QVBoxLayout>
+#include <QScrollArea>
+#include <QPushButton>
+#include <QMessageBox>
+#include "minecraft/SharedGameOptionsSchema.h"
+#include <QLabel>
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -54,7 +63,81 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
     m_ui->setupUi(this);
 
     if (m_instance == nullptr) {
-        m_ui->settingsTabs->removeTab(1);
+        m_sharedOptions = new QGroupBox(tr("Общие настройки игры"), this);
+        auto outer = new QVBoxLayout(m_sharedOptions);
+        m_sharedEnabled = new QCheckBox(tr("Применять ко всем сборкам перед запуском"), m_sharedOptions);
+        outer->addWidget(m_sharedEnabled);
+        auto status = new QLabel(m_sharedOptions);
+        status->setWordWrap(true);
+        outer->addWidget(status);
+        auto updateStatus = [status](bool enabled) {
+            status->setText(enabled
+                ? tr("Включено. Сохраните настройки и перезапустите Minecraft.")
+                : tr("Выключено. Изменение параметра включит применение ко всем сборкам."));
+        };
+        connect(m_sharedEnabled, &QCheckBox::toggled, this, updateStatus);
+        updateStatus(false);
+        auto hint = new QLabel(tr("Параметры применяются при следующем запуске игры. Модовые конфиги не меняются. Резервная копия: options.txt.before-elysium."));
+        hint->setWordWrap(true);
+        outer->addWidget(hint);
+        auto tabs = new QTabWidget(m_sharedOptions);
+        outer->addWidget(tabs);
+        auto essentials = new QFormLayout;
+        outer->insertLayout(2, essentials);
+        QMap<QString, QFormLayout*> groups;
+        for (const auto& option : SharedGameOptions::schema()) {
+            auto form = groups.value(option.group, nullptr);
+            if (!form) {
+                auto content = new QWidget;
+                form = new QFormLayout(content);
+                form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+                auto scroll = new QScrollArea(tabs);
+                scroll->setWidgetResizable(true);
+                scroll->setWidget(content);
+                tabs->addTab(scroll, CustomLanguage::text(option.group));
+                groups.insert(option.group, form);
+            }
+            if (!option.choices.isEmpty()) {
+                auto combo = new LocalizedChoiceBox(option.choices);
+                combo->setCurrentIndex(option.initial);
+                m_sharedChoices.insert(option.key, combo);
+                form->addRow(CustomLanguage::text(option.title), combo);
+            } else if (option.maximum == 1) {
+                auto check = new QCheckBox(CustomLanguage::text(option.title));
+                check->setChecked(option.initial);
+                m_sharedFlags.insert(option.key, check);
+                form->addRow(check);
+            } else {
+                auto spin = new QSpinBox;
+                spin->setRange(option.minimum, option.maximum);
+                spin->setValue(option.initial);
+                if (option.key == "guiScale") {
+                    spin->setObjectName(QStringLiteral("minecraftGuiScale"));
+                    spin->setSpecialValueText(tr("Auto"));
+                    spin->setAccessibleName(CustomLanguage::text(option.title));
+                }
+                m_sharedNumbers.insert(option.key, spin);
+                (option.key == "guiScale" ? essentials : form)->addRow(CustomLanguage::text(option.title), spin);
+            }
+        }
+        auto reset = new QPushButton(tr("Сбросить общие параметры"), m_sharedOptions);
+        outer->addWidget(reset);
+        connect(reset, &QPushButton::clicked, this, [this] {
+            if (QMessageBox::question(this, tr("Сбросить параметры?"),
+                    tr("Вернуть базовые значения? Сохраните настройки для применения.")) != QMessageBox::Yes)
+                return;
+            for (const auto& option : SharedGameOptions::schema()) {
+                if (auto spin = m_sharedNumbers.value(option.key)) spin->setValue(option.initial);
+                if (auto check = m_sharedFlags.value(option.key)) check->setChecked(option.initial);
+                if (auto combo = m_sharedChoices.value(option.key)) combo->setCurrentIndex(option.initial);
+            }
+        });
+        auto page = new QWidget(this);
+        auto layout = new QVBoxLayout(page);
+        layout->addWidget(m_sharedOptions);
+        m_ui->settingsTabs->removeTab(1); // remove Java before inserting the game tab
+        m_ui->settingsTabs->insertTab(0, page, tr("Настройки игры"));
+        m_ui->settingsTabs->setCurrentIndex(0);
 
         m_ui->openGlobalSettingsButton->setVisible(false);
         m_ui->instanceAccountGroupBox->hide();
@@ -145,7 +228,16 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
     connect(m_ui->useNativeOpenALCheck, &QAbstractButton::toggled, m_ui->lineEditOpenALPath, &QWidget::setEnabled);
     connect(m_ui->useNativeGLFWCheck, &QAbstractButton::toggled, m_ui->lineEditGLFWPath, &QWidget::setEnabled);
 
+    if (m_sharedOptions) new LiveTranslation(m_sharedOptions);
     loadSettings();
+    // Connect only after loading: opening Settings must not enable syncing.
+    // An actual edit opts into applying the edited shared values automatically.
+    if (m_sharedEnabled) {
+        auto edited = [this] { m_sharedEnabled->setChecked(true); };
+        for (auto spin : m_sharedNumbers) connect(spin, &QSpinBox::valueChanged, this, edited);
+        for (auto check : m_sharedFlags) connect(check, &QCheckBox::toggled, this, edited);
+        for (auto combo : m_sharedChoices) connect(combo, &QComboBox::currentIndexChanged, this, edited);
+    }
 }
 
 MinecraftSettingsWidget::~MinecraftSettingsWidget()
@@ -161,6 +253,18 @@ void MinecraftSettingsWidget::loadSettings()
         settings = m_instance->settings();
     else
         settings = APPLICATION->settings();
+
+    if (m_sharedOptions) {
+        m_sharedEnabled->setChecked(settings->get("SharedGameOptionsEnabled").toBool());
+        const auto values = SharedGameOptions::decode(settings->get("SharedGameOptions"));
+        for (auto it = m_sharedNumbers.cbegin(); it != m_sharedNumbers.cend(); ++it) {
+            if (values.contains(it.key())) it.value()->setValue(values.value(it.key()).toInt());
+        }
+        for (auto it = m_sharedFlags.cbegin(); it != m_sharedFlags.cend(); ++it)
+            it.value()->setChecked(values.value(it.key(), it.value()->isChecked()).toBool());
+        for (auto it = m_sharedChoices.cbegin(); it != m_sharedChoices.cend(); ++it)
+            it.value()->setCurrentIndex(qBound(0, values.value(it.key(), it.value()->currentIndex()).toInt(), it.value()->count() - 1));
+    }
 
     // Ely.by patch
     m_ui->elyGroupBox->setChecked(m_instance == nullptr || settings->get("OverrideElySettings").toBool());
@@ -319,6 +423,18 @@ void MinecraftSettingsWidget::saveSettings()
         settings = m_instance->settings();
     else
         settings = APPLICATION->settings();
+
+    if (m_sharedOptions) {
+        QVariantMap values;
+        for (auto it = m_sharedNumbers.cbegin(); it != m_sharedNumbers.cend(); ++it)
+            values.insert(it.key(), it.value()->value());
+        for (auto it = m_sharedFlags.cbegin(); it != m_sharedFlags.cend(); ++it)
+            values.insert(it.key(), it.value()->isChecked());
+        for (auto it = m_sharedChoices.cbegin(); it != m_sharedChoices.cend(); ++it)
+            values.insert(it.key(), it.value()->currentIndex());
+        settings->set("SharedGameOptionsEnabled", m_sharedEnabled->isChecked());
+        settings->set("SharedGameOptions", SharedGameOptions::encode(values));
+    }
 
     {
         SettingsObject::Lock lock(settings);

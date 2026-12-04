@@ -21,6 +21,7 @@
 #include <QDir>
 #include <QLoggingCategory>
 #include <QString>
+#include <QTemporaryDir>
 #include <memory>
 
 #include "IconTheme.h"
@@ -63,6 +64,8 @@ class ThemeManager {
    private:
     std::map<QString, std::unique_ptr<ITheme>> m_themes;
     std::map<QString, IconTheme> m_icons;
+    QString m_appliedThemeKey;
+    QTemporaryDir m_accentIconFolder;
     QDir m_iconThemeFolder{"iconthemes"};
     QDir m_applicationThemeFolder{"themes"};
     QDir m_catPacksFolder{"catpacks"};
@@ -91,6 +94,6 @@ class ThemeManager {
     NSObject* m_windowTitlebarObserver = nullptr;
 #endif
 
-    const QStringList builtinIcons{"midnight", "pe_colored", "pe_light", "pe_dark", "pe_blue",    "breeze_light", "breeze_dark",
+    const QStringList builtinIcons{"hyprland", "midnight", "pe_colored", "pe_light", "pe_dark", "pe_blue",    "breeze_light", "breeze_dark",
                                    "OSX",        "iOS",      "flat",    "flat_white", "multimc"};
 };

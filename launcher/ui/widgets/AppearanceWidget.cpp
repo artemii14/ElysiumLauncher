@@ -34,6 +34,7 @@
  *      limitations under the License.
  */
 
+#include "translations/LiveTranslation.h"
 #include "AppearanceWidget.h"
 #include "ui_AppearanceWidget.h"
 
@@ -41,6 +42,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QColorDialog>
+#include <QSignalBlocker>
 #include <QGroupBox>
 #include <QVBoxLayout>
 #include <QGraphicsOpacityEffect>
@@ -61,28 +63,41 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     m_moveButtons = new QCheckBox(m_homeAppearance);
     m_accent = new QPushButton(m_homeAppearance);
     m_resetOrder = new QPushButton(m_homeAppearance);
+    m_resetColors = new QPushButton(tr("Сбросить цвета"), m_homeAppearance);
+    m_resetColors->setObjectName(QStringLiteral("elysiumResetColors"));
+    m_resetColors->setToolTip(tr("Возвращает исходный акцент. Нажмите «Применить»."));
     homeLayout->addWidget(m_animation);
-    auto backgroundLabel = new QLabel(tr("Background preset"), m_homeAppearance);
+    m_backgroundLabel = new QLabel(tr("Background preset"), m_homeAppearance);
     m_backgroundStyle = new QComboBox(m_homeAppearance);
-    backgroundLabel->setBuddy(m_backgroundStyle);
+    m_backgroundLabel->setBuddy(m_backgroundStyle);
     m_backgroundStyle->addItem(tr("Aurora"), QStringLiteral("aurora"));
     m_backgroundStyle->addItem(tr("Starfield"), QStringLiteral("stars"));
     m_backgroundStyle->addItem(tr("Waves"), QStringLiteral("waves"));
-    homeLayout->addWidget(backgroundLabel);
+    m_backgroundStyle->addItem(tr("Neon rain"), QStringLiteral("rain"));
+    m_backgroundStyle->addItem(tr("Orbits"), QStringLiteral("orbit"));
+    m_backgroundStyle->addItem(tr("Neon grid"), QStringLiteral("grid"));
+    m_backgroundStyle->addItem(tr("Fireflies"), QStringLiteral("fireflies"));
+    m_backgroundStyle->addItem(tr("Ribbons"), QStringLiteral("ribbons"));
+    homeLayout->addWidget(m_backgroundLabel);
     homeLayout->addWidget(m_backgroundStyle);
     m_backgroundStyle->setEnabled(m_animation->isChecked());
     connect(m_animation, &QCheckBox::toggled, m_backgroundStyle, &QWidget::setEnabled);
     homeLayout->addWidget(m_moveButtons);
     homeLayout->addWidget(m_accent);
+    homeLayout->addWidget(m_resetColors);
     homeLayout->addWidget(m_resetOrder);
     m_ui->verticalLayout->insertWidget(1, m_homeAppearance);
     m_homeAppearance->setVisible(!themesOnly);
+    connect(m_resetColors, &QPushButton::clicked, this, [this] {
+        m_accentColor = QStringLiteral("#a997ff");
+        m_accent->setText(tr("Цвет акцента: %1").arg(m_accentColor));
+    });
     connect(m_accent, &QPushButton::clicked, this, [this] {
         const auto color = QColorDialog::getColor(QColor(m_accentColor), this, tr("Accent color"));
         if (color.isValid()) {
             m_accentColor = color.name();
             m_accent->setIcon(QIcon());
-            m_accent->setText(tr("Accent color (Midnight): %1").arg(m_accentColor));
+            m_accent->setText(tr("Цвет акцента: %1").arg(m_accentColor));
         }
     });
     connect(m_resetOrder, &QPushButton::clicked, this, [this] {
@@ -92,7 +107,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     m_homeAppearance->setTitle(tr("Home screen"));
     m_animation->setText(tr("Animated background"));
     m_moveButtons->setText(tr("Allow moving buttons"));
-    m_moveButtons->setToolTip(tr("Drag panel headers to move whole blocks, or drag individual buttons. Turn this off to lock the layout."));
+    m_moveButtons->setToolTip(tr("Перетаскивайте кнопки и заголовки блоков. Выключите для блокировки."));
     m_resetOrder->setText(tr("Reset button and panel order"));
 
 
@@ -124,6 +139,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catPackComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyCatTheme);
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
 
+    new LiveTranslation(m_homeAppearance);
     connect(m_ui->iconsFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
     connect(m_ui->widgetStyleFolder, &QPushButton::clicked, this,
@@ -168,7 +184,7 @@ void AppearanceWidget::loadSettings()
 {
     SettingsObject* settings = APPLICATION->settings();
     m_accentColor = settings->get("ElysiumAccentColor").toString();
-    m_accent->setText(tr("Accent color (Midnight): %1").arg(m_accentColor));
+    m_accent->setText(tr("Цвет акцента: %1").arg(m_accentColor));
     const int backgroundIndex = m_backgroundStyle->findData(settings->get("ElysiumBackgroundStyle").toString());
     m_backgroundStyle->setCurrentIndex(backgroundIndex < 0 ? 0 : backgroundIndex);
     m_animation->setChecked(settings->get("ElysiumAnimatedBackground").toBool());
@@ -196,6 +212,22 @@ void AppearanceWidget::loadSettings()
 void AppearanceWidget::retranslateUi()
 {
     m_ui->retranslateUi(this);
+    m_resetColors->setText(tr("Сбросить цвета"));
+    m_backgroundLabel->setText(tr("Background preset"));
+    m_homeAppearance->setTitle(tr("Home screen"));
+    m_animation->setText(tr("Animated background"));
+    m_moveButtons->setText(tr("Allow moving buttons"));
+    m_moveButtons->setToolTip(tr("Перетаскивайте кнопки и заголовки блоков. Выключите для блокировки."));
+    m_resetOrder->setText(tr("Reset button and panel order"));
+    m_accent->setText(tr("Цвет акцента: %1").arg(m_accentColor));
+    m_backgroundStyle->setItemText(0, tr("Aurora"));
+    m_backgroundStyle->setItemText(1, tr("Starfield"));
+    m_backgroundStyle->setItemText(2, tr("Waves"));
+    m_backgroundStyle->setItemText(3, tr("Neon rain"));
+    m_backgroundStyle->setItemText(4, tr("Orbits"));
+    m_backgroundStyle->setItemText(5, tr("Neon grid"));
+    m_backgroundStyle->setItemText(6, tr("Fireflies"));
+    m_backgroundStyle->setItemText(7, tr("Ribbons"));
 }
 
 void AppearanceWidget::applyIconTheme(int index)
@@ -216,6 +248,13 @@ void AppearanceWidget::applyWidgetTheme(int index)
     auto newAppTheme = m_ui->widgetStyleComboBox->itemData(index).toString();
     if (originalAppTheme != newAppTheme) {
         settings->set("ApplicationTheme", newAppTheme);
+        const auto icons = settings->get("IconTheme").toString();
+        if ((icons == "midnight" || icons == "hyprland") && (newAppTheme == "hyprland" || newAppTheme == "elysium")) {
+            const QString matching = newAppTheme == "hyprland" ? "hyprland" : "midnight";
+            settings->set("IconTheme", matching);
+            QSignalBlocker block(m_ui->iconsComboBox);
+            m_ui->iconsComboBox->setCurrentIndex(m_ui->iconsComboBox->findData(matching));
+        }
         APPLICATION->themeManager()->applyCurrentlySelectedTheme();
     }
 
